@@ -9,18 +9,21 @@
 <body class="bg-gray-100 font-sans">
 
   <!-- Header -->
-  <header class="bg-blue-900 text-white p-4 shadow-md sticky top-0 z-10">
+  <header class="bg-blue-950 text-white p-4 shadow-md sticky top-0 z-10">
     <div class="max-w-6xl mx-auto flex justify-between items-center">
-      <h1 class="text-2xl font-bold">🏠 SterlingProperty.PK</h1>
-      <button onclick="toggleForm()" class="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 rounded-lg font-bold text-sm transition">
-        + Add New Property
+      <h1 class="text-2xl font-bold tracking-wide">🏠 SterlingProperty<span class="text-yellow-400">.PK</span></h1>
+      <button onclick="openAdminForm()" class="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 rounded-lg font-bold text-sm transition">
+        + Admin Post
       </button>
     </div>
   </header>
 
-  <!-- Admin Form (Shuru mein chupa hoga, button dabane par khulega) -->
+  <!-- Admin Form (Password Protected) -->
   <section id="adminForm" class="hidden max-w-2xl mx-auto mt-6 bg-white p-6 rounded-xl shadow-lg border border-blue-200">
-    <h3 class="text-xl font-bold text-gray-800 mb-4">Nayi Property List Karein</h3>
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold text-gray-800">Nayi Property List Karein</h3>
+      <button onclick="document.getElementById('adminForm').classList.add('hidden')" class="text-red-500 font-bold">✕ Close</button>
+    </div>
     <form onsubmit="addProperty(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <input type="text" id="title" placeholder="Title (maslan: 5 Marla House in Johar Town)" required class="p-2.5 border rounded-lg sm:col-span-2">
       <input type="text" id="area" placeholder="Area (maslan: Johar Town)" required class="p-2.5 border rounded-lg">
@@ -35,14 +38,14 @@
       <input type="text" id="whatsapp" placeholder="Apna WhatsApp (923001234567)" required class="p-2.5 border rounded-lg">
       <input type="text" id="image" placeholder="Photo Link (khali chor dein to default lag jayegi)" class="p-2.5 border rounded-lg">
       
-      <button type="submit" class="sm:col-span-2 bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-lg">
+      <button type="submit" id="submitBtn" class="sm:col-span-2 bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-lg">
         ✅ Website Par Publish Karein
       </button>
     </form>
   </section>
 
   <!-- Search Section -->
-  <section class="bg-blue-800 text-white py-10 px-4">
+  <section class="bg-blue-900 text-white py-12 px-4">
     <div class="max-w-4xl mx-auto text-center">
       <h2 class="text-3xl font-bold mb-2">Apne Khwabon Ka Ghar Ya Plot Talash Karein</h2>
       <p class="text-blue-200 mb-6">Verified Properties • Direct Deal • Best Rates</p>
@@ -54,24 +57,40 @@
   <!-- Properties Grid -->
   <main class="max-w-6xl mx-auto py-8 px-4">
     <h3 class="text-xl font-bold text-gray-800 mb-6">Dastiyab Properties (<span id="count">0</span>)</h3>
-    <div id="propertyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    <div id="propertyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <p class="text-gray-500">Properties load ho rahi hain...</p>
+    </div>
   </main>
 
   <script>
     let allProperties = [];
+    const ADMIN_PIN = "7860"; // Aapka Secret Password
 
-    function toggleForm() {
-      document.getElementById('adminForm').classList.toggle('hidden');
+    function openAdminForm() {
+      const form = document.getElementById('adminForm');
+      if (!form.classList.contains('hidden')) {
+        form.classList.add('hidden');
+        return;
+      }
+      const pin = prompt("Admin PIN darj karein:");
+      if (pin === ADMIN_PIN) {
+        form.classList.remove('hidden');
+      } else if (pin !== null) {
+        alert("Ghalat PIN! Sirf admin hi property add kar sakta hai.");
+      }
     }
 
     async function loadProperties() {
       try {
         const response = await fetch('/api/properties');
-        allProperties = await response.json();
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "API Error");
+        
+        allProperties = data;
         displayProperties(allProperties);
       } catch (error) {
         document.getElementById('propertyGrid').innerHTML = 
-          '<p class="text-red-600 font-bold">Server band hai! CMD mein "node server.js" chalayein.</p>';
+          `<p class="text-red-600 font-bold">Error: ${error.message}</p>`;
       }
     }
 
@@ -80,8 +99,13 @@
       document.getElementById('count').innerText = list.length;
       grid.innerHTML = '';
 
+      if (list.length === 0) {
+        grid.innerHTML = '<p class="text-gray-600 col-span-full text-center py-8">Abhi koi property add nahi ki gayi. Upar "+ Admin Post" se pehli property add karein!</p>';
+        return;
+      }
+
       list.forEach(item => {
-        const whatsappMsg = encodeURIComponent(`Assalam-o-Alaikum! Mujhe is property ki details chahiye: ${item.title} (${item.price})`);
+        const whatsappMsg = encodeURIComponent(`Assalam-o-Alaikum! Mujhe SterlingProperty.PK par is property ki details chahiye: ${item.title} (${item.price})`);
         const whatsappUrl = `https://wa.me{item.whatsapp}?text=${whatsappMsg}`;
 
         const card = `
@@ -108,6 +132,10 @@
 
     async function addProperty(e) {
       e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.innerText = "Save ho rahi hai...";
+      btn.disabled = true;
+
       const data = {
         title: document.getElementById('title').value,
         area: document.getElementById('area').value,
@@ -118,15 +146,23 @@
         image: document.getElementById('image').value
       };
 
-      await fetch('/api/properties', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
+      try {
+        const res = await fetch('/api/properties', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        if (!res.ok) throw new Error("Save nahi ho saki");
 
-      e.target.reset();
-      toggleForm();
-      loadProperties();
+        e.target.reset();
+        document.getElementById('adminForm').classList.add('hidden');
+        loadProperties();
+      } catch (err) {
+        alert("Masla aa gaya: " + err.message);
+      } finally {
+        btn.innerText = "✅ Website Par Publish Karein";
+        btn.disabled = false;
+      }
     }
 
     function filterProperties() {
