@@ -1,0 +1,51 @@
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// Farzi Properties Data (Baad mein isay MongoDB database se jorein ge)
+let properties = [
+  {
+    id: 1,
+    title: "10 Marla Brand New House in DHA Phase 6",
+    city: "Lahore",
+    area: "DHA Phase 6",
+    size: "10 Marla",
+    price: "4.5 Crore",
+    type: "House",
+    whatsapp: "923001234567"
+  },
+  {
+    id: 2,
+    title: "5 Marla Residential Plot in Bahria Town",
+    city: "Lahore",
+    area: "Bahria Town",
+    size: "5 Marla",
+    price: "85 Lakh",
+    type: "Plot",
+    whatsapp: "923001234567"
+  }
+];
+
+// 1. Saari properties dekhne ka rasta (API)
+app.get('/api/properties', (req, res) => {
+  res.json(properties);
+});
+
+// 2. Nayi property add karne ka rasta (Admin ke liye)
+app.post('/api/properties', (req, res) => {
+  const newProperty = {
+    id: properties.length + 1,
+    ...req.body
+  };
+  properties.push(newProperty);
+  res.status(201).json({ message: "Property add ho gayi!", property: newProperty });
+});
+
+// Server ko port 5000 par chalayein
+app.listen(5000, () => {
+  console.log('Property Server chal raha hai: http://localhost:5000/api/properties');
+});
+

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SterlingProperty.PK | Buy & Sell Plots & Houses</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+  <!-- Header -->
+  <header class="bg-blue-900 text-white p-4 shadow-md sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <h1 class="text-2xl font-bold">🏠 SterlingProperty.PK</h1>
+      <button onclick="toggleForm()" class="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 rounded-lg font-bold text-sm transition">
+        + Add New Property
+      </button>
+    </div>
+  </header>
+
+  <!-- Admin Form (Shuru mein chupa hoga, button dabane par khulega) -->
+  <section id="adminForm" class="hidden max-w-2xl mx-auto mt-6 bg-white p-6 rounded-xl shadow-lg border border-blue-200">
+    <h3 class="text-xl font-bold text-gray-800 mb-4">Nayi Property List Karein</h3>
+    <form onsubmit="addProperty(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <input type="text" id="title" placeholder="Title (maslan: 5 Marla House in Johar Town)" required class="p-2.5 border rounded-lg sm:col-span-2">
+      <input type="text" id="area" placeholder="Area (maslan: Johar Town)" required class="p-2.5 border rounded-lg">
+      <input type="text" id="size" placeholder="Size (maslan: 5 Marla)" required class="p-2.5 border rounded-lg">
+      <input type="text" id="price" placeholder="Price (maslan: 2.2 Crore)" required class="p-2.5 border rounded-lg">
+      <select id="type" class="p-2.5 border rounded-lg">
+        <option value="House">House (Ghar)</option>
+        <option value="Plot">Plot</option>
+        <option value="Flat">Flat / Apartment</option>
+        <option value="Commercial">Shop / Commercial</option>
+      </select>
+      <input type="text" id="whatsapp" placeholder="Apna WhatsApp (923001234567)" required class="p-2.5 border rounded-lg">
+      <input type="text" id="image" placeholder="Photo Link (khali chor dein to default lag jayegi)" class="p-2.5 border rounded-lg">
+      
+      <button type="submit" class="sm:col-span-2 bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-lg">
+        ✅ Website Par Publish Karein
+      </button>
+    </form>
+  </section>
+
+  <!-- Search Section -->
+  <section class="bg-blue-800 text-white py-10 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-3xl font-bold mb-2">Apne Khwabon Ka Ghar Ya Plot Talash Karein</h2>
+      <p class="text-blue-200 mb-6">Verified Properties • Direct Deal • Best Rates</p>
+      <input type="text" id="searchInput" onkeyup="filterProperties()" placeholder="Area, Marla ya Title likhein (maslan DHA, Bahria, 10 Marla)..." 
+             class="w-full sm:w-2/3 p-3.5 rounded-lg text-black outline-none shadow">
+    </div>
+  </section>
+
+  <!-- Properties Grid -->
+  <main class="max-w-6xl mx-auto py-8 px-4">
+    <h3 class="text-xl font-bold text-gray-800 mb-6">Dastiyab Properties (<span id="count">0</span>)</h3>
+    <div id="propertyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <script>
+    let allProperties = [];
+
+    function toggleForm() {
+      document.getElementById('adminForm').classList.toggle('hidden');
+    }
+
+    async function loadProperties() {
+      try {
+        const response = await fetch('/api/properties');
+        allProperties = await response.json();
+        displayProperties(allProperties);
+      } catch (error) {
+        document.getElementById('propertyGrid').innerHTML = 
+          '<p class="text-red-600 font-bold">Server band hai! CMD mein "node server.js" chalayein.</p>';
+      }
+    }
+
+    function displayProperties(list) {
+      const grid = document.getElementById('propertyGrid');
+      document.getElementById('count').innerText = list.length;
+      grid.innerHTML = '';
+
+      list.forEach(item => {
+        const whatsappMsg = encodeURIComponent(`Assalam-o-Alaikum! Mujhe is property ki details chahiye: ${item.title} (${item.price})`);
+        const whatsappUrl = `https://wa.me{item.whatsapp}?text=${whatsappMsg}`;
+
+        const card = `
+          <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-xl transition">
+            <img src="${item.image}" alt="${item.title}" class="w-full h-48 object-cover">
+            <div class="p-5">
+              <div class="flex justify-between items-center mb-2">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded">${item.type}</span>
+                <span class="text-green-700 font-extrabold text-lg">Rs. ${item.price}</span>
+              </div>
+              <h4 class="font-bold text-gray-900 text-lg mb-1">${item.title}</h4>
+              <p class="text-gray-600 text-sm mb-4">📍 ${item.area}, ${item.city} • 📐 ${item.size}</p>
+              
+              <a href="${whatsappUrl}" target="_blank" 
+                 class="block w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg transition">
+                💬 WhatsApp Par Rabta Karein
+              </a>
+            </div>
+          </div>
+        `;
+        grid.innerHTML += card;
+      });
+    }
+
+    async function addProperty(e) {
+      e.preventDefault();
+      const data = {
+        title: document.getElementById('title').value,
+        area: document.getElementById('area').value,
+        size: document.getElementById('size').value,
+        price: document.getElementById('price').value,
+        type: document.getElementById('type').value,
+        whatsapp: document.getElementById('whatsapp').value,
+        image: document.getElementById('image').value
+      };
+
+      await fetch('/api/properties', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      e.target.reset();
+      toggleForm();
+      loadProperties();
+    }
+
+    function filterProperties() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allProperties.filter(p => 
+        p.title.toLowerCase().includes(query) || 
+        p.area.toLowerCase().includes(query) || 
+        p.size.toLowerCase().includes(query)
+      );
+      displayProperties(filtered);
+    }
+
+    loadProperties();
+  </script>
+
+</body>
+</html>
